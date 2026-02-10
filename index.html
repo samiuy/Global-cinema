@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Global Cinema | Premium Movies</title>
+    <style>
+        :root {
+            --primary: #e50914;
+            --bg: #000000;
+            --card-bg: #141414;
+            --detail-shade: linear-gradient(0deg, #000000 15%, rgba(0,0,0,0.2) 50%, transparent 100%);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; padding: 0; background: var(--bg); color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; overflow-x: hidden; }
+
+        header { position: fixed; top: 0; width: 100%; height: 65px; display: flex; align-items: center; padding: 0 20px; z-index: 1000; background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%); }
+        .logo { color: var(--primary); font-weight: 900; font-size: 26px; letter-spacing: -1px; }
+
+        .hero { width: 100%; height: 65vh; background-size: cover; background-position: center; display: flex; align-items: flex-end; position: relative; }
+        .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, var(--bg) 5%, transparent 60%); }
+        .hero-info { position: relative; z-index: 10; padding: 30px 20px; width: 100%; }
+        .hero-info h1 { font-size: 30px; margin: 0; font-weight: 800; }
+
+        .search-wrapper { padding: 20px; margin-top: -30px; position: relative; z-index: 20; max-width: 600px; margin-left: auto; margin-right: auto; }
+        #searchBar { width: 100%; padding: 15px 25px; background: #181818; border: 1px solid #333; border-radius: 12px; color: white; font-size: 16px; outline: none; transition: all 0.3s; }
+        #searchBar:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(229,9,20,0.2); }
+
+        .section-header { padding: 25px 20px 10px; font-size: 17px; font-weight: 600; color: #aaa; text-transform: uppercase; }
+        #movies { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 0 15px 100px; }
+        .movie-card { background: var(--card-bg); border-radius: 8px; overflow: hidden; position: relative; cursor: pointer; transition: transform 0.2s; }
+        .movie-card:hover { transform: scale(1.02); }
+        .movie-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block; }
+        .movie-badge { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.8); padding: 3px 6px; border-radius: 4px; font-size: 10px; color: gold; font-weight: bold; }
+
+        #movieDetail { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 2000; overflow-y: auto; }
+        .detail-banner { position: relative; width: 100%; height: 50vh; }
+        .detail-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .detail-banner::after { content: ''; position: absolute; inset: 0; background: var(--detail-shade); }
+
+        .close-btn { position: fixed; top: 20px; right: 20px; background: rgba(0,0,0,0.5); backdrop-filter: blur(10px); color: #fff; border: 1px solid #444; width: 40px; height: 40px; border-radius: 50%; z-index: 2100; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .close-btn:hover { background: var(--primary); transform: scale(1.1); }
+
+        .detail-content { padding: 0 20px 50px; margin-top: -60px; position: relative; z-index: 10; }
+        .dl-card { background: #0a0a0a; margin: 25px 0; border-radius: 12px; border: 1px solid #222; }
+        .dl-row { display: flex; justify-content: space-between; align-items: center; padding: 18px; border-bottom: 1px solid #111; transition: background 0.2s; }
+        .dl-row:hover { background: rgba(255,255,255,0.03); }
+        .dl-row:last-child { border-bottom: none; }
+        .dl-btn { background: var(--primary); color: white; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 13px; text-align: center; min-width: 140px; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .dl-btn:hover { transform: scale(1.05); box-shadow: 0 4px 12px rgba(229,9,20,0.4); }
+        .btn-green { background: #27ae60 !important; box-shadow: 0 4px 12px rgba(39,174,96,0.4); }
+        .btn-green:hover { box-shadow: 0 6px 16px rgba(39,174,96,0.6); }
+        .btn-blue { background: #2980b9 !important; box-shadow: 0 4px 12px rgba(41,128,185,0.4); }
+        .btn-blue:hover { box-shadow: 0 6px 16px rgba(41,128,185,0.6); }
+        .btn-orange { background: #f39c12 !important; box-shadow: 0 4px 12px rgba(243,156,18,0.4); }
+        .btn-purple { background: #9b59b6 !important; box-shadow: 0 4px 12px rgba(155,89,182,0.4); }
+
+        .loading { opacity: 0.6; pointer-events: none; }
+        .no-results { text-align: center; padding: 60px 20px; color: #666; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<header><div class="logo">GLOBAL CINEMA</div></header>
+
+<div class="hero" id="hero"><div class="hero-info"><h1 id="heroTitle">Premium Movies Hub</h1></div></div>
+
+<div class="search-wrapper">
+    <input type="text" id="searchBar" placeholder="Search 50,000+ Movies...">
+</div>
+
+<div class="section-header" id="sectionTitle">Popular Movies</div>
+<div id="movies"></div>
+<div id="noResults" class="no-results" style="display:none">No movies found. Try different keywords!</div>
+
+<div id="movieDetail">
+    <button class="close-btn" onclick="closeMovie()">✕</button>
+    <div class="detail-banner"><img id="modalImg" src=""></div>
+    <div class="detail-content">
+        <h1 id="modalTitle"></h1>
+        <div id="modalMeta" style="color:#777; font-size:14px; margin: 10px 0;"></div>
+        <p id="modalDesc" style="color:#bbb; line-height:1.6; font-size:14px;"></p>
+        
+        <div class="dl-card">
+            <div style="padding:20px 18px; font-weight:bold; font-size:16px; border-bottom:1px solid #333; color:var(--primary); background:rgba(229,9,20,0.1)">🚀 CHOOSE YOUR DOWNLOAD QUALITY</div>
+            <div id="links"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_KEY = "fc71a7628c058e54eeb2bf4c94dcc101";
+    // AAPKA DIRECT LINK YAHAN HAI
+    const MONEY_LINK = "https://www.effectivegatecpm.com/vvaum3jk1x?key=0b488edef387e914427e86462b79ce3d";
+
+    let page = 1;
+    let query = "";
+    let isLoading = false;
+
+    async function loadContent(reset = false) {
+        if(isLoading) return;
+        isLoading = true;
+        document.getElementById("movies").classList.add("loading");
+        
+        if(reset) { 
+            document.getElementById("movies").innerHTML = ""; 
+            page = 1; 
+            document.getElementById("noResults").style.display = "none";
+        }
+        
+        document.getElementById("sectionTitle").textContent = query ? `Search: "${query}"` : "Popular Movies";
+        
+        const url = query 
+            ? `https://api.themoviedb.org/3/search/movie?api_key=${API_KEY}&query=${encodeURIComponent(query)}&page=${page}`
+            : `https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&page=${page}`;
+
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if(!data.results || data.results.length === 0) {
+                if(reset) document.getElementById("noResults").style.display = "block";
+                return;
+            }
+
+            if(!query && page === 1 && data.results[0]) {
+                document.getElementById("hero").style.backgroundImage = `url(https://image.tmdb.org/t/p/original${data.results[0].backdrop_path || data.results[0].poster_path})`;
+                document.getElementById("heroTitle").textContent = data.results[0].title;
+            }
+
+            data.results.forEach(m => {
+                if(!m.poster_path) return;
+                const card = `<div class="movie-card" onclick='handleAdClick(${JSON.stringify(m).replace(/'/g, "&apos;")})'>
+                    <div class="movie-badge">★ ${m.vote_average.toFixed(1)}</div>
+                    <img src="https://image.tmdb.org/t/p/w500${m.poster_path}" loading="lazy">
+                </div>`;
+                document.getElementById("movies").insertAdjacentHTML('beforeend', card);
+            });
+            
+            page++;
+        } catch(e) {
+            console.error("Load error:", e);
+        } finally {
+            isLoading = false;
+            document.getElementById("movies").classList.remove("loading");
+        }
+    }
+
+    function handleAdClick(m) {
+        // Pehle Money Link khulega naye tab mein
+        window.open(MONEY_LINK, '_blank');
+        // Phir original movie detail khulegi
+        openMovie(m);
+    }
+
+    function generateDownloadLinks(m) {
+        const titleSafe = m.title.replace(/[^a-zA-Z0-9]/g, '-').toLowerCase();
+        const titleSearch = encodeURIComponent(m.title);
+        const year = m.release_date ? m.release_date.split('-')[0] : '';
+        
+        return `
+            <div class="dl-row">
+                <span>🟢 480p Fast (500MB)</span>
+                <a href="${MONEY_LINK}" target="_blank" class="dl-btn btn-green">Server 1</a>
+            </div>
+            <div class="dl-row">
+                <span>🔵 720p HD (1.2GB)</span>
+                <a href="${MONEY_LINK}" target="_blank" class="dl-btn">Server 2</a>
+            </div>
+            <div class="dl-row">
+                <span>🔴 1080p Premium (2.5GB)</span>
+                <a href="${MONEY_LINK}" target="_blank" class="dl-btn btn-blue">Server 3</a>
+            </div>
+            <div class="dl-row" style="border-top:1px solid #444; padding-top:22px; background:rgba(255,255,255,0.02)">
+                <span>⚡ Direct Stream</span>
+                <a href="https://vidsrc.cc/v2/embed/movie/${m.id}" target="_blank" class="dl-btn btn-orange">Play Video</a>
+            </div>
+            <div class="dl-row">
+                <span>🌐 Magnet Link</span>
+                <a href="${MONEY_LINK}" target="_blank" class="dl-btn btn-purple">Magnet/YTS</a>
+            </div>
+        `;
+    }
+
+    async function openMovie(m) {
+        document.body.classList.add("loading");
+        
+        document.getElementById("modalTitle").textContent = m.title;
+        document.getElementById("modalImg").src = `https://image.tmdb.org/t/p/original${m.backdrop_path || m.poster_path}`;
+        document.getElementById("modalDesc").textContent = m.overview || "No description available.";
+        document.getElementById("modalMeta").innerHTML = `
+            ${m.release_date ? m.release_date.split('-')[0] : 'N/A'} • 
+            Rating: ★ ${m.vote_average.toFixed(1)} • 
+            <span style="color:#27ae60">480p-1080p • All Languages</span>
+        `;
+        
+        document.getElementById("links").innerHTML = generateDownloadLinks(m);
+        
+        document.getElementById("movieDetail").style.display = "block";
+        document.body.style.overflow = "hidden";
+        document.body.classList.remove("loading");
+    }
+
+    function closeMovie() { 
+        document.getElementById("movieDetail").style.display = "none"; 
+        document.body.style.overflow = "auto"; 
+    }
+
+    document.getElementById("searchBar").oninput = (e) => {
+        query = e.target.value.trim();
+        clearTimeout(window.searchTimeout);
+        window.searchTimeout = setTimeout(() => loadContent(true), 400);
+    };
+
+    window.addEventListener('scroll', () => {
+        if(window.innerHeight + window.scrollY >= document.body.offsetHeight - 1000 && !isLoading && !query) {
+            loadContent();
+        }
+    });
+
+    loadContent();
+    document.addEventListener('touchstart', function() {}, true);
+</script>
+</body>
+  </html>
+  
