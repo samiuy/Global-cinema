@@ -1,92 +1,134 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Premium Movie Hub</title>
+    <title>Premium Movie Portal</title>
     <style>
-        body { background: #080808; color: white; font-family: 'Arial', sans-serif; margin: 0; padding: 20px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 15px; }
-        .movie-card { background: #1a1a1a; border-radius: 10px; overflow: hidden; cursor: pointer; transition: 0.3s; }
-        .movie-card:hover { transform: scale(1.05); border: 1px solid #e50914; }
-        .movie-card img { width: 100%; height: 220px; object-fit: cover; }
-        .movie-card p { padding: 8px; font-size: 13px; text-align: center; margin: 0; }
-        #movieModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 1000; overflow-y: auto; }
-        .modal-content { max-width: 800px; margin: 20px auto; padding: 20px; }
-        .close-btn { color: white; font-size: 30px; cursor: pointer; float: right; }
-        .player-box { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
-        .ad-shield { position: absolute; inset: 0; z-index: 99; cursor: pointer; display: flex; align-items: center; justify-content:center; background: rgba(0,0,0,0.4); }
-        .play-btn { background: #e50914; padding: 15px 30px; border-radius: 50px; font-weight: bold; font-size: 18px; box-shadow: 0 0 20px rgba(229,9,20,0.4); }
+        body { background: #0b0b0b; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 15px; }
+        h1 { color: #e50914; text-align: center; font-size: 28px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        /* Movie Grid */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 20px; }
+        .movie-card { background: #181818; border-radius: 8px; overflow: hidden; cursor: pointer; transition: 0.3s; border: 1px solid #222; }
+        .movie-card:hover { transform: translateY(-5px); border-color: #e50914; }
+        .movie-card img { width: 100%; height: 190px; object-fit: cover; }
+        .movie-card p { padding: 8px; font-size: 11px; text-align: center; margin: 0; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Modal / Player */
+        #movieModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.98); z-index: 9999; }
+        .modal-content { width: 100%; max-width: 900px; margin: 0 auto; position: relative; padding-top: 50px; }
+        .close-btn { position: absolute; right: 20px; top: 10px; font-size: 35px; color: #fff; cursor: pointer; }
+        
+        .player-box { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border: 1px solid #333; border-radius: 8px; overflow: hidden; }
+        .ad-shield { position: absolute; inset: 0; z-index: 10; cursor: pointer; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.7); }
+        .play-btn { background: #e50914; color: #fff; padding: 15px 30px; border-radius: 50px; font-weight: bold; font-size: 18px; border: none; box-shadow: 0 0 15px rgba(229,9,20,0.5); }
+        
+        .movie-info { padding: 20px; }
+        .movie-info h2 { color: #e50914; margin-bottom: 10px; }
+        .movie-info p { color: #ccc; line-height: 1.5; font-size: 14px; }
     </style>
 </head>
 <body>
 
-    <h1 style="color:#e50914; text-align:center;">PREMIUM MOVIES</h1>
+    <h1>OTT PREMIUM</h1>
+    
     <div class="grid" id="movieGrid"></div>
 
     <div id="movieModal">
         <div class="modal-content">
-            <span class="close-btn" onclick="document.getElementById('movieModal').style.display='none'">&times;</span>
+            <span class="close-btn" onclick="closePlayer()">&times;</span>
             <div id="modalBody"></div>
         </div>
     </div>
 
     <script>
+        // API Configuration
         const TMDB_KEY = "fc71a7628c058e54eeb2bf4c94dcc101";
         const ST_LOGIN = "e6aa433feb7b6f2b41d3";
         const ST_KEY = "9OkYoa1OVgTalvA";
         const MONEY_LINK = "https://www.effectivegatecpm.com/vvaum3jk1x?key=0b488edef387e914427e86462b79ce3d";
 
-        // Load Trending Movies
-        fetch(`https://api.themoviedb.org/3/trending/movie/week?api_key=${TMDB_KEY}`)
-            .then(res => res.json())
-            .then(data => {
+        // Load trending movies from TMDB
+        async function loadMovies() {
+            try {
+                const response = await fetch(`https://api.themoviedb.org/3/movie/popular?api_key=${TMDB_KEY}&language=hi-IN&page=1`);
+                const data = await response.json();
                 const grid = document.getElementById('movieGrid');
-                data.results.forEach(m => {
+                
+                data.results.forEach(movie => {
                     grid.innerHTML += `
-                        <div class="movie-card" onclick="openMovie('${m.id}', '${m.title.replace(/'/g, "")}')">
-                            <img src="https://image.tmdb.org/t/p/w500${m.poster_path}">
-                            <p>${m.title}</p>
+                        <div class="movie-card" onclick="openPlayer('${movie.id}', '${movie.title.replace(/'/g, "")}')">
+                            <img src="https://image.tmdb.org/t/p/w500${movie.poster_path}" alt="${movie.title}">
+                            <p>${movie.title}</p>
                         </div>
                     `;
                 });
-            });
+            } catch (err) {
+                console.error("Failed to load movies");
+            }
+        }
 
-        function openMovie(id, title) {
+        function openPlayer(id, title) {
             document.getElementById('movieModal').style.display = 'block';
             document.getElementById('modalBody').innerHTML = `
                 <div class="player-box">
-                    <div class="ad-shield" onclick="startStream('${title}')">
-                        <div class="play-btn">▶ PLAY IN HD</div>
+                    <div class="ad-shield" id="shield" onclick="playEngine('${title}', '${id}')">
+                        <button class="play-btn">▶ PLAY NOW</button>
                     </div>
-                    <div id="videoArea" style="width:100%; height:100%;"></div>
+                    <div id="videoDisplay" style="width:100%; height:100%;"></div>
                 </div>
-                <h2 style="margin-top:20px; color:gold;">${title}</h2>
-                <div style="margin-top:15px;">
-                    <button onclick="window.open(MONEY_LINK)" style="background:#222; color:white; padding:10px 20px; border:none; border-radius:5px; cursor:pointer;">Download 1080p</button>
+                <div class="movie-info">
+                    <h2>${title}</h2>
+                    <p>Quality: HD (1080p) | Language: Hindi, English</p>
+                    <button onclick="window.open(MONEY_LINK)" style="background:#222; color:#fff; border:1px solid #444; padding:10px 20px; border-radius:5px; cursor:pointer; margin-top:10px;">Download Options</button>
                 </div>
             `;
         }
 
-        function startStream(title) {
-            // Step 1: Aapka Adsterra khulega
+        async function playEngine(title, id) {
+            // 1. Open your Adsterra ad in new tab
             window.open(MONEY_LINK, '_blank');
+            
+            // 2. Hide shield
+            document.getElementById('shield').style.display = 'none';
 
-            // Step 2: Streamtape search logic
-            fetch(`https://api.streamtape.com/file/list?login=${ST_LOGIN}&key=${ST_KEY}&search=${encodeURIComponent(title)}`)
-                .then(res => res.json())
-                .then(data => {
-                    if(data.result && data.result.length > 0) {
-                        const fileId = data.result[0].fileid;
-                        document.querySelector('.ad-shield').style.display = 'none';
-                        document.getElementById('videoArea').innerHTML = `
-                            <iframe src="https://streamtape.com/e/${fileId}" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>
-                        `;
-                    } else {
-                        alert("Bhai, ye movie abhi private server par upload ho rahi hai. 5 minute baad check karein.");
-                    }
-                });
+            // 3. Check Streamtape first (Your personal upload)
+            try {
+                let stRes = await fetch(`https://api.streamtape.com/file/list?login=${ST_LOGIN}&key=${ST_KEY}&search=${encodeURIComponent(title)}`);
+                let stData = await stRes.json();
+
+                let finalUrl = "";
+                if(stData.result && stData.result.length > 0) {
+                    finalUrl = `https://streamtape.com/e/${stData.result[0].fileid}`;
+                } else {
+                    // 4. Fallback to Pro server (Automatic 50k+ movies)
+                    finalUrl = `https://vidsrc.pro/embed/movie/${id}`;
+                }
+
+                // Inject Iframe with Sandbox to block external popups
+                document.getElementById('videoDisplay').innerHTML = `
+                    <iframe src="${finalUrl}" 
+                        style="width:100%; height:100%; border:none;" 
+                        allowfullscreen 
+                        sandbox="allow-forms allow-pointer-lock allow-same-origin allow-scripts allow-top-navigation">
+                    </iframe>
+                `;
+            } catch (error) {
+                // If everything fails, try standard server
+                document.getElementById('videoDisplay').innerHTML = `
+                    <iframe src="https://vidsrc.cc/v2/embed/movie/${id}" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>
+                `;
+            }
         }
+
+        function closePlayer() {
+            document.getElementById('movieModal').style.display = 'none';
+            document.getElementById('videoDisplay').innerHTML = '';
+        }
+
+        // Initialize
+        loadMovies();
     </script>
 </body>
 </html>
